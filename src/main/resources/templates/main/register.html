@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>독서 후기 작성</title>
+</head>
+
+<th:block layout:fragment="content">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <button class="back" type="button" onclick="history.back()">←</button>
+            <h1 class="title">독서 후기 작성</h1>
+            <div class="spacer"></div>
+            <span class="pill">공개</span>
+        </div>
+    </header>
+
+    <main class="content-register">
+        <section class="card">
+            <form class="form" id="frmSave" th:object="${saveDto}">
+                <div class="row">
+                    <div class="field">
+                        <label>책 제목</label>
+                        <input th:field="*{title}" placeholder="예) 어린왕자"/>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>저자</label>
+                        <input th:field="*{author}" placeholder="예) Antoine de Saint-Exupéry"/>
+                    </div>
+                    <div class="field">
+                        <label>읽은 날짜</label>
+                        <input type="date" th:field="*{readDate}"/>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>별점</label>
+                    <div class="rating" id="ratingBox" data-rating="0">
+                        <div class="stars" aria-label="별점" role="radiogroup">
+                            <button type="button" class="star" data-value="1" aria-label="1점">★</button>
+                            <button type="button" class="star" data-value="2" aria-label="2점">★</button>
+                            <button type="button" class="star" data-value="3" aria-label="3점">★</button>
+                            <button type="button" class="star" data-value="4" aria-label="4점">★</button>
+                            <button type="button" class="star" data-value="5" aria-label="5점">★</button>
+                        </div>
+                        <div class="rate-text" id="rateText">0.0 / 5.0</div>
+                        <input type="hidden" th:field="*{rating}" id="ratingValue" value="0"/>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>한 줄 후기</label>
+                    <input th:field="*{oneLine}" placeholder="예) 짧지만 오래 남는 이야기."/>
+                </div>
+
+                <div class="field">
+                    <label>후기 본문</label>
+                    <textarea th:field="*{content}" placeholder="자유롭게 작성해요. (스포일러 주의!)"></textarea>
+                </div>
+
+                <div class="section-title">
+                    <span>📎 첨부파일</span>
+                    <span class="muted" id="attachCount">0개</span>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn" type="button" id="btnAddImage">+ 이미지 추가</button>
+                    <button class="btn" type="button" id="btnAddDoc">+ 문서 추가</button>
+                </div>
+
+                <input type="file" id="imageInput" accept="image/*" multiple hidden>
+                <input type="file" id="docInput" accept=".pdf,.doc,.docx,.hwp,.txt" multiple hidden>
+
+                <ul class="filelist" id="fileList"></ul>
+
+                <p class="hint">첨부파일은 선택사항이에요.</p>
+            </form>
+        </section>
+    </main>
+
+    <footer class="bottom">
+        <button class="btn" type="button" onclick="location.href='/book/list'">목록</button>
+        <button class="btn primary" type="button" id="btnSave">등록하기</button>
+    </footer>
+</th:block>
+
+<th:block layout:fragment="script">
+<script>
+    document.getElementById('btnAddImage').addEventListener('click', () => document.getElementById('imageInput').click());
+    document.getElementById('btnAddDoc').addEventListener('click', () => document.getElementById('docInput').click());
+
+    document.getElementById('imageInput').addEventListener('change', event => { uploadFiles(event.currentTarget); event.currentTarget.value = ''; });
+    document.getElementById('docInput').addEventListener('change', event => { uploadFiles(event.currentTarget); event.currentTarget.value = ''; });
+
+    function uploadFiles(inputFile) {
+        if (inputFile.files.length === 0) return;
+        const formData = new FormData();
+        formData.append('source', 'attachment');
+        Array.prototype.forEach.call(inputFile.files, file => formData.append('files', file));
+        fetch('/api/file/uploads', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(result => {
+                if (result.code !== 200) throw new Error(result.message);
+                uploadFilesAfterTrigger(result.data);
+            })
+            .catch(err => { console.error(err); alert(err); });
+    }
+
+    function uploadFilesAfterTrigger(files) {
+        const list = document.getElementById('fileList');
+        const imgExts = ['gif','jpg','jpeg','png','webp'];
+        files.forEach(file => {
+            const isImage = imgExts.includes((file.extension || '').toLowerCase());
+            list.insertAdjacentHTML('beforeend', `
+                <li id="file_${file.uuid}" class="fileitem">
+                    <div class="file-left">
+                        <span class="fileicon">${isImage ? '🖼' : '📄'}</span>
+                        <span class="filename">${file.originalName}</span>
+                    </div>
+                    <input type="hidden" name="attachmentUuids" value="${file.uuid}">
+                    <button type="button" class="del" onclick="deleteFile('${file.uuid}', true)">삭제</button>
+                </li>`);
+        });
+        updateAttachCount();
+    }
+
+    function deleteFile(uuid, isReal) {
+        if (!isReal) { document.getElementById('file_' + uuid)?.remove(); updateAttachCount(); return; }
+        fetch('/api/file/delete/' + uuid, { method: 'DELETE' })
+            .then(res => res.json())
+            .then(result => {
+                if (result.code !== 200) throw new Error(result.message);
+                document.getElementById('file_' + uuid)?.remove();
+                updateAttachCount();
+            })
+            .catch(err => { console.error(err); alert(err); });
+    }
+
+    function updateAttachCount() {
+        document.getElementById('attachCount').textContent = document.querySelectorAll('#fileList .fileitem').length + '개';
+    }
+
+    document.getElementById('btnSave').addEventListener('click', async e => {
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = '저장 중...';
+        try {
+            const res = await fetch('/book/api/save', { method: 'POST', body: new FormData(document.getElementById('frmSave')) });
+            const result = await res.json();
+            if (result.code !== 201) {
+                alert(result.message || '저장에 실패했습니다.');
+                btn.disabled = false; btn.textContent = '등록하기';
+            } else {
+                location.href = '/book/' + result.data;
+            }
+        } catch (err) {
+            console.error(err); alert('오류가 발생했습니다.');
+            btn.disabled = false; btn.textContent = '등록하기';
+        }
+    });
+
+    (function initRating() {
+        const box = document.getElementById('ratingBox');
+        const stars = Array.from(box.querySelectorAll('.star'));
+        const rateText = document.getElementById('rateText');
+        const ratingValue = document.getElementById('ratingValue');
+
+        function render(v) {
+            const value = Number(v) || 0;
+            stars.forEach(btn => { btn.classList.toggle('on', Number(btn.dataset.value) <= value); });
+            rateText.textContent = `${value.toFixed(1)} / 5.0`;
+            ratingValue.value = String(value);
+            box.dataset.rating = String(value);
+        }
+
+        render(Number(box.dataset.rating || 0));
+        stars.forEach(btn => btn.addEventListener('click', () => render(Number(btn.dataset.value))));
+        box.querySelector('.stars').addEventListener('pointermove', e => {
+            if (e.buttons !== 1) return;
+            const t = e.target.closest('.star');
+            if (t) render(Number(t.dataset.value));
+        });
+    })();
+</script>
+</th:block>
+</html>

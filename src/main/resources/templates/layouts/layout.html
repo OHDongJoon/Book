@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title layout:title-pattern="$CONTENT_TITLE">독후감</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <th:block layout:fragment="head"></th:block>
+</head>
+<body>
+<div class="app">
+    <th:block layout:fragment="content">
+        <p>페이지 내용</p>
+    </th:block>
+</div>
+<th:block layout:fragment="script"></th:block>
+</body>
+</html>

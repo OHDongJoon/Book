@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>독서 달력</title>
+    <th:block layout:fragment="head">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css"/>
+    </th:block>
+</head>
+
+<th:block layout:fragment="content">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="back" href="/book/list">←</a>
+            <h1 class="title">독서 달력</h1>
+            <div class="spacer"></div>
+            <a class="icon-btn" href="/register" title="새 독후감">✏️</a>
+        </div>
+    </header>
+
+    <main class="content-dashboard">
+        <div class="stat-row">
+            <div class="stat">
+                <div class="stat-num" id="statTotal">-</div>
+                <div class="stat-label">전체 독후감</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num" id="statMonth">-</div>
+                <div class="stat-label">이번 달</div>
+            </div>
+        </div>
+        <div class="calendar-wrap">
+            <div id="calendar"></div>
+        </div>
+    </main>
+</th:block>
+
+<th:block layout:fragment="script">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        fetch('/api/calendar')
+            .then(res => res.json())
+            .then(events => {
+                const now = new Date();
+                const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                document.getElementById('statTotal').textContent = events.length;
+                document.getElementById('statMonth').textContent = events.filter(e => e.start?.startsWith(monthStr)).length;
+
+                const latestDate = events.length > 0
+                    ? events.reduce((a, b) => a.start > b.start ? a : b).start
+                    : null;
+
+                new FullCalendar.Calendar(document.getElementById('calendar'), {
+                    initialView: 'dayGridMonth',
+                    initialDate: latestDate || new Date(),
+                    locale: 'ko',
+                    headerToolbar: { left: 'prev', center: 'title', right: 'next' },
+                    events,
+                    eventClick(info) { info.jsEvent.preventDefault(); location.href = info.event.url; },
+                    eventDisplay: 'block',
+                    height: 'auto',
+                    dayMaxEvents: 2,
+                }).render();
+            })
+            .catch(err => console.error(err));
+    });
+</script>
+</th:block>
+</html>

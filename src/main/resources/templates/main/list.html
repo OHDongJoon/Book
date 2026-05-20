@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>독후감 목록</title>
+</head>
+
+<th:block layout:fragment="content">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <h1 class="title">독후감 목록</h1>
+            <div class="spacer"></div>
+            <div class="nav-icons">
+                <a class="icon-btn" href="/dashboard" title="달력">📅</a>
+                <a class="icon-btn" href="/register" title="새 독후감">✏️</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="content-list">
+        <th:block th:if="${page.totalElements == 0}">
+            <div class="empty">
+                <p>아직 작성된 독후감이 없어요.</p>
+                <a href="/register" style="color:var(--blue);font-weight:900">첫 독후감 작성하기 →</a>
+            </div>
+        </th:block>
+
+        <div class="card-list" th:if="${page.totalElements > 0}">
+            <a th:each="diary : ${page.content}"
+               th:href="@{/book/{id}(id=${diary.diaryId})}"
+               class="diary-card">
+                <div class="card-header">
+                    <span class="book-title-list" th:text="${diary.title}">어린왕자</span>
+                    <span class="stars-list" th:if="${diary.rating != null}"
+                          th:text="${#strings.repeat('★', diary.rating.intValue()) + #strings.repeat('☆', 5 - diary.rating.intValue())}">★★★★☆</span>
+                </div>
+                <div class="card-meta">
+                    <span th:text="${diary.author}">저자</span>
+                    <span>·</span>
+                    <span th:text="${#temporals.format(diary.readDate, 'yyyy.MM.dd')}">2025.01.01</span>
+                </div>
+                <p class="one-line-preview" th:if="${diary.oneLine != null}" th:text="${diary.oneLine}">한 줄 후기</p>
+            </a>
+        </div>
+
+        <div class="pagination" th:if="${page.totalPages > 1}">
+            <a class="pg-btn" th:classappend="${currentPage == 1} ? ' disabled'"
+               th:href="@{/book/list(page=${currentPage - 1})}">&lt;</a>
+            <th:block th:each="i : ${#numbers.sequence(1, page.totalPages)}">
+                <a class="pg-btn" th:classappend="${i == currentPage} ? ' active'"
+                   th:href="@{/book/list(page=${i})}" th:text="${i}">1</a>
+            </th:block>
+            <a class="pg-btn" th:classappend="${currentPage == page.totalPages} ? ' disabled'"
+               th:href="@{/book/list(page=${currentPage + 1})}">&gt;</a>
+        </div>
+    </main>
+</th:block>
+</html>
